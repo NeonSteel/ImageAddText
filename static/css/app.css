@@ -87,27 +87,48 @@ button.ghost {
 button.icon-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
+  flex: 0 0 auto;
+  min-width: 72px;
+  min-height: 44px;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
+button.icon-button:disabled {
+  opacity: 1;
+  background: #c4552a;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
 }
 
 button.icon-button .icon {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: block;
+  flex: 0 0 26px;
+  overflow: visible;
+}
+
+button.icon-button .icon,
+button.icon-button .icon * {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-button.icon-button .icon.solid {
+button.icon-button .icon.solid,
+button.icon-button .icon.solid * {
   fill: currentColor;
   stroke: none;
 }
 
-button.icon-button .icon.zip-file {
-  stroke-width: 1.45;
+button.icon-button .icon circle {
+  fill: currentColor;
+  stroke: none;
 }
 
 .panel button, .add-more, .toggle {
@@ -144,6 +165,10 @@ button.icon-button .icon.zip-file {
   width: 54px;
   height: 54px;
   display: block;
+}
+
+.empty-mark svg,
+.empty-mark svg * {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -151,10 +176,33 @@ button.icon-button .icon.zip-file {
   stroke-linejoin: round;
 }
 
-.empty-mark svg.solid {
+.empty-mark svg.solid,
+.empty-mark svg.solid * {
   fill: currentColor;
   stroke: none;
 }
+
+.fold {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.fold summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+  list-style: none;
+}
+
+.fold summary::-webkit-details-marker { display: none; }
+
+.fold summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+}
+
+.fold[open] summary::before { content: "▾"; }
 
 .empty-card p { margin: 0 auto 12px; max-width: 42em; color: var(--muted); line-height: 1.55; }
 
