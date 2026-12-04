@@ -17,6 +17,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    networks:
+      - web-network
 
 volumes:
   addtext-data:
+
+networks:
+  web-network:
+    external: true
