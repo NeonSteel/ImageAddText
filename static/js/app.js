@@ -52,6 +52,7 @@
   const marginRead = document.querySelector("#marginRead");
   const posRead = document.querySelector("#posRead");
   const saveOne = document.querySelector("#saveOne");
+  const saveEach = document.querySelector("#saveEach");
   const saveAll = document.querySelector("#saveAll");
   const busy = document.querySelector("#busy");
   const busyText = document.querySelector("#busyText");
@@ -211,6 +212,7 @@
     emptyView.hidden = hasImages;
     workspace.hidden = !hasImages;
     saveOne.disabled = !hasImages;
+    saveEach.disabled = !hasImages;
     saveAll.disabled = !hasImages;
     renderReel();
     const image = currentImage();
@@ -629,7 +631,8 @@
   async function download(mode) {
     if (!state.images.length || working) return;
     working = true;
-    setBusy(mode === "zip" ? "전체 이미지를 만들고 있습니다" : "이미지를 만들고 있습니다", null);
+    const busyText = mode === "zip" ? "압축 파일을 만들고 있습니다" : "이미지를 만들고 있습니다";
+    setBusy(busyText, null);
     try {
       const response = await fetch("/api/download", {
         method: "POST",
@@ -643,12 +646,16 @@
         return;
       }
       if (data.warnings?.length) toast(data.warnings.join("\n"));
-      const link = document.createElement("a");
-      link.href = data.url;
-      link.download = data.filename || "";
-      document.body.append(link);
-      link.click();
-      link.remove();
+      const files = data.files || [{ url: data.url, filename: data.filename }];
+      for (let index = 0; index < files.length; index += 1) {
+        const link = document.createElement("a");
+        link.href = files[index].url;
+        link.download = files[index].filename || "";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        if (index < files.length - 1) await new Promise((resolve) => setTimeout(resolve, 400));
+      }
     } catch {
       toast("저장 요청에 실패했습니다.");
     } finally {
@@ -685,6 +692,7 @@
   document.querySelector("#addLayer").addEventListener("click", addLayer);
   document.querySelector("#applyAll").addEventListener("click", applyToAll);
   saveOne.addEventListener("click", () => download("single"));
+  saveEach.addEventListener("click", () => download("files"));
   saveAll.addEventListener("click", () => download("zip"));
   fileInput.addEventListener("change", () => {
     uploadFiles(fileInput.files);

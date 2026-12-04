@@ -1,6 +1,7 @@
 services:
   addtext:
     build: .
+    # 컨테이너 이름. IP가 아닌 이름으로 접속한다.
     container_name: addtext
     # 호스트의 5000만 연다. 도메인 접속은 NPM이 이 포트로 넘긴다.
     ports:

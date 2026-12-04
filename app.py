@@ -797,7 +797,7 @@ def prepare_download():
     if not isinstance(payload, dict):
         return jsonify(error="요청 형식이 올바르지 않습니다."), 400
     mode = payload.get("mode")
-    if mode not in ("single", "zip"):
+    if mode not in ("single", "zip", "files"):
         return jsonify(error="저장 방식이 올바르지 않습니다."), 400
     folder = session_dir(False)
     if not (folder / "manifest.json").is_file():
@@ -848,6 +848,18 @@ def prepare_download():
             token = upsert_output(manifest, rel_path(folder, path), filename, "image", now)
             save_manifest(folder, manifest)
         return jsonify(url=f"/media/file/{token}", filename=filename, warnings=warnings)
+
+    if mode == "files":
+        used: set[str] = set()
+        files = []
+        with LOCK:
+            manifest = load_manifest(folder)
+            for job, path in rendered:
+                filename = unique_name(file_stem(job["filename"]), path.suffix.lower(), used)
+                token = upsert_output(manifest, rel_path(folder, path), filename, "image", now)
+                files.append({"url": f"/media/file/{token}", "filename": filename})
+            save_manifest(folder, manifest)
+        return jsonify(files=files, warnings=warnings)
 
     zip_id = uuid.uuid4().hex
     zip_path = folder / "downloads" / f"{zip_id}.zip"

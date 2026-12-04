@@ -98,6 +98,24 @@ class AddTextTests(unittest.TestCase):
         outsider = app.test_client()
         self.assertEqual(outsider.get(images["세로.jpg"]["previewUrl"]).status_code, 404)
 
+    def test_separate_downloads_keep_both_files_when_names_match(self):
+        photo = jpeg_bytes(solid(320, 200, "#224466"), quality=90)
+        response = self.upload(
+            [
+                (io.BytesIO(photo), "같은.jpg"),
+                (io.BytesIO(photo), "같은.jpg"),
+            ]
+        )
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+        saved = self.client.post("/api/download", json={"mode": "files", "overlays": {}})
+        self.assertEqual(saved.status_code, 200, saved.get_data(as_text=True))
+        files = saved.get_json()["files"]
+        self.assertEqual([item["filename"] for item in files], ["같은.jpg", "같은_2.jpg"])
+        for item in files:
+            downloaded = self.client.get(item["url"])
+            self.assertEqual(downloaded.status_code, 200)
+            self.assertTrue(downloaded.data.startswith(b"\xff\xd8"))
+
     def test_text_render_zip_and_expiry(self):
         sky = jpeg_bytes(solid(1400, 900, "#3a6ea5"), quality=95)
         sand = jpeg_bytes(solid(800, 600, "#d8a15a"), quality=90)
