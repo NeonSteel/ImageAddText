@@ -54,6 +54,9 @@
   const saveOne = document.querySelector("#saveOne");
   const saveEach = document.querySelector("#saveEach");
   const saveAll = document.querySelector("#saveAll");
+  const savePrompt = document.querySelector("#savePrompt");
+  const savePromptText = document.querySelector("#savePromptText");
+  const savePromptGo = document.querySelector("#savePromptGo");
   const busy = document.querySelector("#busy");
   const busyText = document.querySelector("#busyText");
   const busyBar = document.querySelector("#busyBar");
@@ -628,11 +631,59 @@
     xhr.send(body);
   }
 
+  function clickDownload(url, filename) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename || "";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  async function packedFiles(list) {
+    const files = [];
+    for (const item of list) {
+      const response = await fetch(item.url);
+      if (!response.ok) throw new Error("download failed");
+      const blob = await response.blob();
+      files.push(new File([blob], item.filename || "photo.jpg", { type: blob.type || "image/jpeg" }));
+    }
+    return files;
+  }
+
+  async function handFiles(files) {
+    if (navigator.canShare && navigator.canShare({ files })) {
+      await navigator.share({ files });
+      return;
+    }
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      clickDownload(url, file.name);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+  }
+
+  function askToSave(files) {
+    savePromptText.textContent = files.length > 1 ? `사진 ${files.length}장을 저장합니다` : "사진을 저장합니다";
+    savePrompt.hidden = false;
+    savePromptGo.onclick = async () => {
+      savePrompt.hidden = true;
+      try {
+        await handFiles(files);
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+        toast("저장에 실패했습니다.");
+      }
+    };
+  }
+
   async function download(mode) {
     if (!state.images.length || working) return;
     working = true;
+    savePrompt.hidden = true;
     const busyText = mode === "zip" ? "압축 파일을 만들고 있습니다" : "이미지를 만들고 있습니다";
     setBusy(busyText, null);
+    let ready = null;
     try {
       const response = await fetch("/api/download", {
         method: "POST",
@@ -646,15 +697,11 @@
         return;
       }
       if (data.warnings?.length) toast(data.warnings.join("\n"));
-      const files = data.files || [{ url: data.url, filename: data.filename }];
-      for (let index = 0; index < files.length; index += 1) {
-        const link = document.createElement("a");
-        link.href = files[index].url;
-        link.download = files[index].filename || "";
-        document.body.append(link);
-        link.click();
-        link.remove();
-        if (index < files.length - 1) await new Promise((resolve) => setTimeout(resolve, 400));
+      if (data.files?.length) {
+        setBusy("사진을 받고 있습니다", null);
+        ready = await packedFiles(data.files);
+      } else if (data.url) {
+        clickDownload(data.url, data.filename);
       }
     } catch {
       toast("저장 요청에 실패했습니다.");
@@ -662,6 +709,18 @@
       working = false;
       clearBusy();
     }
+    if (!ready) return;
+    const canStartNow = !navigator.userActivation || navigator.userActivation.isActive;
+    if (canStartNow) {
+      try {
+        await handFiles(ready);
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+        askToSave(ready);
+      }
+      return;
+    }
+    askToSave(ready);
   }
 
   async function loadState() {
@@ -691,6 +750,9 @@
   document.querySelector("#addMore").addEventListener("click", () => fileInput.click());
   document.querySelector("#addLayer").addEventListener("click", addLayer);
   document.querySelector("#applyAll").addEventListener("click", applyToAll);
+  savePrompt.addEventListener("click", (event) => {
+    if (event.target === savePrompt) savePrompt.hidden = true;
+  });
   saveOne.addEventListener("click", () => download("single"));
   saveEach.addEventListener("click", () => download("files"));
   saveAll.addEventListener("click", () => download("zip"));
