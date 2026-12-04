@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e1b19">
+  <title>사진에 글자</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/NanumGothic-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/NanumGothic-Bold.ttf') }}" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">가</span>
+      <div>
+        <h1>사진에 글자</h1>
+        <p>여러 장을 올려 글을 배치하고, 한 번에 저장합니다.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="chip">1시간 후 삭제</span>
+      <button type="button" class="ghost" id="saveOne" disabled>이 사진 저장</button>
+      <button type="button" class="primary" id="saveAll" disabled>전체 저장</button>
+    </div>
+  </header>
+
+  <section id="emptyView" class="empty">
+    <div class="empty-card">
+      <h2>사진을 올려 주세요</h2>
+      <p>여러 장을 한꺼번에 올릴 수 있습니다. 글을 입력한 뒤 사진 위로 끌어다 놓고, 한 장씩 또는 묶음으로 저장하세요.</p>
+      <p class="limits" id="limitsText">JPG, PNG, WEBP, HEIC · 한 장 80MB · 최대 30장 · 60분 후 자동 삭제</p>
+      <button type="button" class="primary" id="pick">사진 선택</button>
+      <p class="fine">폰으로 찍은 큰 사진도 됩니다. 앱이 켜져 있으면 1시간 뒤에 지우고, 꺼져 있던 파일은 다음에 켤 때 지웁니다.</p>
+    </div>
+  </section>
+
+  <main id="workspace" class="workspace" hidden>
+    <aside class="reel" aria-label="올린 사진">
+      <div id="reel" class="reel-list"></div>
+      <button type="button" class="add-more" id="addMore">사진 추가</button>
+    </aside>
+    <section class="stage-column">
+      <div class="stage" id="stage">
+        <div class="frame" id="frame">
+          <img id="photo" alt="">
+          <div class="guide-x" id="guideX" hidden></div>
+          <div class="guide-y" id="guideY" hidden></div>
+          <div class="layers" id="layers"></div>
+        </div>
+      </div>
+      <p class="meta" id="metaLine"></p>
+    </section>
+    <aside class="panel" aria-label="글자 설정">
+      <div class="panel-head">
+        <h2>글자</h2>
+        <button type="button" id="addLayer">글자 추가</button>
+      </div>
+      <div id="layerList" class="layer-list"></div>
+      <p id="editorEmpty" class="fine">이 사진에 글자가 없습니다. 글자 추가로 넣어 주세요.</p>
+      <div id="editor" class="editor">
+        <label class="field">
+          <span>내용</span>
+          <textarea id="text" rows="4" maxlength="500" placeholder="사진에 넣을 글. Enter로 줄을 바꿉니다."></textarea>
+        </label>
+        <label class="field">
+          <span>크기</span>
+          <input id="size" type="range" min="2" max="16" step="0.1" value="5.5">
+          <small id="sizeRead"></small>
+        </label>
+        <div class="field">
+          <span>글자색</span>
+          <div class="color-row">
+            <input id="color" type="color" value="#000000" aria-label="글자색">
+            <input id="colorHex" class="hex" type="text" value="#000000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="글자색 코드">
+          </div>
+          <div id="swatches" class="swatches"></div>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input id="background" type="checkbox" checked>
+            <span>배경 넣기</span>
+          </label>
+          <span>배경색</span>
+          <div class="color-row">
+            <input id="bgColor" type="color" value="#ffffff" aria-label="배경색">
+            <input id="bgHex" class="hex" type="text" value="#ffffff" maxlength="7" spellcheck="false" autocomplete="off" aria-label="배경색 코드">
+          </div>
+          <div id="bgSwatches" class="swatches"></div>
+          <label class="opacity">
+            <span>배경 투명도</span>
+            <input id="transparency" type="range" min="0" max="100" step="1" value="50" aria-label="배경 투명도">
+          </label>
+          <small id="transparencyRead">50% 투명</small>
+          <span>배경 테두리</span>
+          <div class="color-row">
+            <input id="border" type="range" min="0" max="20" step="1" value="0" aria-label="배경 테두리 두께">
+            <input id="borderColor" type="color" value="#111111" aria-label="배경 테두리 색">
+          </div>
+        </div>
+        <div class="field row-between">
+          <span>모양</span>
+          <button type="button" id="bold" class="toggle" aria-pressed="false">굵게</button>
+        </div>
+        <label class="field">
+          <span>외곽선</span>
+          <div class="color-row">
+            <input id="stroke" type="range" min="0" max="20" step="1" value="0" aria-label="외곽선 두께">
+            <input id="strokeColor" type="color" value="#111111" aria-label="외곽선 색">
+          </div>
+        </label>
+        <div class="field">
+          <span>빠른 위치</span>
+          <div class="axis">
+            <span class="axis-name">세로</span>
+            <div class="segment" id="presetY">
+              <button type="button" data-pin="top" aria-pressed="true" aria-label="세로 위">위</button>
+              <button type="button" data-pin="center" aria-label="세로 가운데">가운데</button>
+              <button type="button" data-pin="bottom" aria-label="세로 아래">아래</button>
+            </div>
+          </div>
+          <div class="axis">
+            <span class="axis-name">가로</span>
+            <div class="segment" id="presetX">
+              <button type="button" data-pin="left" aria-pressed="true" aria-label="가로 왼쪽">왼쪽</button>
+              <button type="button" data-pin="center" aria-label="가로 가운데">가운데</button>
+              <button type="button" data-pin="right" aria-label="가로 오른쪽">오른쪽</button>
+            </div>
+          </div>
+          <label class="opacity">
+            <span>여백</span>
+            <input id="margin" type="range" min="0" max="20" step="0.5" value="0" aria-label="여백">
+          </label>
+          <small id="marginRead">0%</small>
+          <small id="posRead"></small>
+        </div>
+        <div class="field">
+          <span>문단 정렬</span>
+          <div class="segment" id="align">
+            <button type="button" data-align="left" aria-pressed="true">왼쪽</button>
+            <button type="button" data-align="center">가운데</button>
+            <button type="button" data-align="right">오른쪽</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button type="button" id="applyAll">이 글을 모든 사진에 적용</button>
+        <p class="fine">글자 상자의 왼쪽 위를 끌어 옮깁니다. 방향키로 미세 조정, Delete로 삭제, Ctrl+S로 이 사진을 저장합니다. 저장본은 원본 해상도입니다.</p>
+      </div>
+    </aside>
+  </main>
+
+  <div id="busy" class="busy" hidden>
+    <div class="busy-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="busyText">처리하는 중</p>
+      <div class="bar"><div id="busyBar"></div></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden role="status"></div>
+  <input id="file" type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <noscript><p class="noscript">이 화면은 자바스크립트가 필요합니다.</p></noscript>
+</body>
+</html>

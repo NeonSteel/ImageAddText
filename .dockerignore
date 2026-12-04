@@ -1,0 +1,10 @@
+___ReadMe___/
+
+.git
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+storage
+test_app.py
+run.bat

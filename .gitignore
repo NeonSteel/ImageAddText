@@ -1,0 +1,6 @@
+___ReadMe___/
+
+.venv/
+__pycache__/
+*.pyc
+storage/
