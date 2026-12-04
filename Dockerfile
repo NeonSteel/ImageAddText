@@ -25,4 +25,6 @@ USER app
 EXPOSE 5000
 VOLUME ["/data"]
 
-CMD ["python", "app.py"]
+# 한 프로세스만 쓴다. 만료 정리와 파일 잠금이 프로세스 안에 있다.
+# gthread 는 프록시의 동시 연결을 받고, 긴 이미지 작업이 개발 서버처럼 응답을 붙잡지 않게 한다.
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "8", "--worker-class", "gthread", "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "5", "--access-logfile", "-", "--error-logfile", "-", "app:app"]

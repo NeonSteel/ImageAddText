@@ -23,6 +23,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, render_template, request, send_file, session
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from zipfile import ZIP_STORED, ZipFile
 
 try:
@@ -100,6 +101,8 @@ app.config.update(
     TEMPLATES_AUTO_RELOAD=True,
 )
 app.json.ensure_ascii = False
+# Cloudflare Tunnel → Nginx Proxy Manager → 이 앱. 바로 앞의 NPM 한 단만 신뢰한다.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 
 def clamp_number(value, low: float, high: float, default: float) -> float:
@@ -699,6 +702,11 @@ def limits_payload() -> dict:
     }
 
 
+@app.get("/health")
+def health():
+    return jsonify(ok=True)
+
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -915,7 +923,15 @@ def api_cache(response):
     return response
 
 
+_cleanup_started = False
+
+
 def start_cleanup() -> None:
+    global _cleanup_started
+    if _cleanup_started:
+        return
+    _cleanup_started = True
+
     def loop():
         while True:
             try:
@@ -969,6 +985,13 @@ def console(text: str) -> None:
         print(text.encode("utf-8", "replace").decode("utf-8"), flush=True)
 
 
+try:
+    cleanup_expired()
+except Exception:
+    logger.exception("cleanup failed")
+start_cleanup()
+
+
 if __name__ == "__main__":
     try:
         import sys
@@ -977,8 +1000,6 @@ if __name__ == "__main__":
         sys.stderr.reconfigure(encoding="utf-8")
     except Exception:
         pass
-    cleanup_expired()
-    start_cleanup()
     port = listen_port()
     in_docker = Path("/.dockerenv").exists()
     local = f"http://127.0.0.1:{port}"

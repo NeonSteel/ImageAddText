@@ -1,6 +1,8 @@
 services:
   addtext:
     build: .
+    container_name: addtext
+    # 호스트의 5000만 연다. 도메인 접속은 NPM이 이 포트로 넘긴다.
     ports:
       - "5000:5000"
     environment:
@@ -9,6 +11,12 @@ services:
     volumes:
       - addtext-data:/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   addtext-data:
